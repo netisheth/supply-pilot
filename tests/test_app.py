@@ -77,9 +77,11 @@ def test_lost_reply_checks_b_before_sending_c(app, tmp_path):
     before = transactions(tmp_path, run_id)
     assert [r["status"] for r in before] == ["confirmed", "confirmed", "unknown"]
     assert "On hold" in visible_html(app)
+    assert "Did Supplier B receive the order?" in visible_html(app)
     app = open_screen(tmp_path, run_id)
     assert transactions(tmp_path, run_id) == before
     click(app, "check_status")
+    assert "Supplier B’s order was found" in visible_html(app)
     after = transactions(tmp_path, run_id)
     assert [r["source"] for r in after] == ["C002", "S001", "S002", "S003"]
     assert after[2] == dict(before[2], status="confirmed")
@@ -113,7 +115,7 @@ def test_expired_quote_pauses_without_spending(app, tmp_path):
     assert "S002" not in revised.deadlines
     assert transactions(tmp_path, run_id) == []
     click(app, "step_1")
-    assert "B’s quote has expired" in visible_html(app)
+    assert "Supplier B’s quote has expired" in visible_html(app)
     click(app, "next")
     click(app, "review")
     click(app, "approve")
@@ -128,7 +130,9 @@ def test_revisit_stock_and_inspect_quote_history(app):
     assert all(name in visible_html(app) for name in ("Dallas", "Plano", "Allen"))
     app.selectbox(key="example").select("full").run()
     click(app, "next")
-    assert "Ask B" in visible_html(app) and "Ask C" not in visible_html(app)
+    assert "Ask Supplier B" in visible_html(app) and "Ask Supplier C" not in visible_html(app)
+    assert "60 from Supplier A" in visible_html(app)
+    assert any("Supplier D · No Dallas sandwich offer" in line.value for line in app.text)
     click(app, "next")
     assert app.button(key="review").label == "Review $196.50 plan"
     assert "Needs consent" not in [button.label for button in app.button]

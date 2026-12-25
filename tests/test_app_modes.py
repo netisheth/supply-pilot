@@ -58,6 +58,15 @@ def test_mode_and_case_changes_need_an_explicit_run(tmp_path, model):
     assert model.call_count == 1
 
 
+def test_unresolved_live_notes_explain_both_suppliers(tmp_path, model):
+    app = prepare_live(tmp_path)
+    app.selectbox(key="live_example").select("limited").run()
+    click(app, "run_live")
+    assert "Supplier B · Only 15 units available" in app.warning[0].value
+    assert "Supplier C · No rush slot" in app.warning[0].value
+    assert "Uncovered units in Dallas" in app.warning[0].value
+
+
 def test_review_restore_and_recovery_reuse_the_live_result(tmp_path, model):
     app = prepare_live(tmp_path)
     click(app, "run_live")

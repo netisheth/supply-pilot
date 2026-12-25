@@ -16,6 +16,9 @@ def inspect_step(app, key):
 def test_partial_quote_leads_to_rush_inquiry(tmp_path):
     app = open_screen(tmp_path)
     click(app, "trace")
+    assert app.button(key="map_base").label == "Plano + Supplier A"
+    assert app.button(key="map_b").label == "Ask Supplier B for 25"
+    assert app.button(key="map_c").label == "Ask Supplier C for rush"
     request, reply = inspect_step(app, "map_b")
     assert "request_supplier_quote" in visible_html(app)
     assert request["supplier_id"] == "S002" and request["quantity"] == 25
@@ -106,7 +109,7 @@ def test_recovered_order_shows_original_lost_reply_after_reload(tmp_path, monkey
     run_id = app.session_state["run_id"]
     click(app, "trace")
     assert "Confirmation missing" in visible_html(app)
-    assert app.button(key="map_v1_hold_S003").label == "C on hold"
+    assert app.button(key="map_v1_hold_S003").label == "Supplier C on hold"
     assert not any(b.key and "lookup" in b.key for b in app.button)
     click(app, "map_close")
     click(app, "check_status")
@@ -121,7 +124,7 @@ def test_recovered_order_shows_original_lost_reply_after_reload(tmp_path, monkey
     app = open_screen(tmp_path, run_id)
     click(app, "trace")
     assert "Order recovered" in visible_html(app)
-    assert app.button(key="map_v1_action_3").label == "Order from C"
+    assert app.button(key="map_v1_action_3").label == "Order from Supplier C"
     _, order = inspect_step(app, "map_v1_action_2")
     assert order["transaction"]["status"] == "unknown"
     lookups = [b.key for b in app.button if b.key and b.key.startswith("map_v1_lookup_")]
@@ -142,6 +145,7 @@ def test_pending_approval_keeps_checkbox_and_simulation_separate_from_execution(
     app.selectbox(key="simulation").select("B declines the order").run()
     click(app, "trace")
     assert "Explicit consent required" in visible_html(app)
+    assert any("Supplier B declines the order" in item.value for item in app.caption)
     assert not any(b.key and "action_" in b.key for b in app.button)
     click(app, "map_close")
     app.checkbox(key="consent").check().run()
@@ -166,6 +170,7 @@ def test_new_c_quote_and_rejected_replacement_do_not_change_confirmations(tmp_pa
     click(app, "reject")
     click(app, "confirm_reject")
     click(app, "trace")
+    assert app.button(key="map_v2_quote_0").label == "Ask Supplier C for a replacement"
     inputs, reply = inspect_step(app, "map_v2_quote_0")
     assert inputs["supplier_id"] == "S003" and reply["status"] == "full"
     _, status = inspect_step(app, "map_status")

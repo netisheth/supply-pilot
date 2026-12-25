@@ -3,7 +3,8 @@
 from supplypilot.compare import DALLAS_ID, money
 from supplypilot.procurement import ProcurementResult, dallas_gap
 from supplypilot.records import Scenario
-from supplypilot.ui.decision_steps import Step
+from supplypilot.sourcing import Comparison
+from supplypilot.ui.decision_steps import Step, source
 
 
 def projection(comparison):
@@ -32,29 +33,36 @@ def quote_step(key, title, reply, comparison, why):
     )
 
 
-def planning_steps(initial: Scenario, result: ProcurementResult) -> list[Step]:
-    """The UI examples let B answer before the agent decides whether to ask C."""
-    before = result.before
+def stock_steps(initial: Scenario, before: Comparison) -> list[Step]:
+    """Expose only the two real calculations before any quotes are requested."""
     dallas = before.positions[DALLAS_ID]
-    cafes, suppliers = initial.cafe_names, initial.supplier_names
     stock = Step(
         "stock", "Check stock", "Python", f"{dallas.usable} usable · {dallas.gap} short",
         "get_inventory_position",
         {"service_day": initial.day, "demand": initial.demand, "inventory": initial.inventory},
         {"positions": before.positions},
-        f"{cafes[DALLAS_ID]} expects {dallas.demand} sales and protects {dallas.buffer} extra. "
+        f"{source(initial, DALLAS_ID)} expects {dallas.demand} sales and protects {dallas.buffer} extra. "
         "Python leaves expired and reserved stock out of the usable count.",
     )
-    sources = cafes | suppliers
-    lines = [f"{a.units} from {sources[a.source_id]}" for a in before.best.actions]
+    names = [source(initial, a.source_id) for a in before.best.actions]
+    lines = [f"{a.units} from {name}" for a, name in zip(before.best.actions, names)]
     base = Step(
-        "base", " + ".join(sources[a.source_id] for a in before.best.actions) or "Initial plan",
+        "base", " + ".join(names) or "Initial plan",
         "Planner", projection(before), "optimize_sourcing_plans",
         {"scenario": initial}, {"best": before.best, "excluded": before.excluded, "plans": before.plans},
         f"The initial plan includes {' and '.join(lines) or 'no additions'}. "
         f"Another {dallas_gap(before)} sandwiches are needed to reach the target.",
     )
 
+    return [stock, base]
+
+
+def planning_steps(initial: Scenario, result: ProcurementResult) -> list[Step]:
+    """The UI examples let B answer before the agent decides whether to ask C."""
+    before = result.before
+    stock, base = stock_steps(initial, before)
+    dallas = before.positions[DALLAS_ID]
+    b_name, c_name = source(initial, "S002"), source(initial, "S003")
     replies = {q.request.supplier_id: q for q in result.history}
     b, c = replies.get("S002"), replies.get("S003")
     # Show the gap as it stood when the agent chose whether to ask C.
@@ -62,7 +70,7 @@ def planning_steps(initial: Scenario, result: ProcurementResult) -> list[Step]:
     after_b = result.rounds[0] if b and result.rounds else before
     remaining = dallas_gap(after_b)
     b_step = quote_step(
-        "b", f"Ask {suppliers['S002']}" + (f" for {b.request.quantity}" if b else ""),
+        "b", f"Ask {b_name}" + (f" for {b.request.quantity}" if b else ""),
         b, after_b, "The agent checks the missing arrival time and fee first." if b
         else "No eligible request was sent to this supplier.",
     )
@@ -76,18 +84,18 @@ def planning_steps(initial: Scenario, result: ProcurementResult) -> list[Step]:
     # A live model can stop with unmet demand. Skipping C in that case
     # does not mean Dallas has enough sandwiches.
     if remaining and not c:
-        gap.title = "Ask C for rush?"
+        gap.title = f"Ask {c_name} for rush?"
         gap.summary = f"No · {remaining} short"
         stopped = f"Inquiries stopped with {remaining} units still needed. No rush quote was requested."
     else:
         stopped = "The agent stopped asking suppliers as soon as the target was covered."
     rush = quote_step(
-        "c", f"Ask {suppliers['S003']} for rush", c, result.after,
+        "c", f"Ask {c_name} for rush", c, result.after,
         "Standard delivery misses the cutoff, so the agent requests rush service." if c
         else stopped,
     )
     skip = Step(
-        "skip", f"Skip {suppliers['S003']}", "Agent",
+        "skip", f"Skip {c_name}", "Agent",
         "Rush needed" if c else f"{remaining} short" if remaining else "Target reached",
         "" if c else "run_procurement",
         {} if c else {"uncovered_units": remaining}, {} if c else {"stop_inquiries": True},

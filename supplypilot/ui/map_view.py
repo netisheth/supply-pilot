@@ -7,8 +7,8 @@ from pydantic_core import to_jsonable_python
 
 from supplypilot import execution, workflow
 from supplypilot.compare import money
-from supplypilot.ui.decision_steps import Step, review_steps, status_step
-from supplypilot.ui.planning_steps import planning_steps
+from supplypilot.ui.decision_steps import Step, review_steps, simulation_label, status_step
+from supplypilot.ui.planning_steps import planning_steps, stock_steps
 
 
 def open_map():
@@ -27,6 +27,8 @@ def select_step(key):
 def current_flow():
     """Use the live comparison until review, then read the saved history on each click."""
     s = st.session_state
+    if s.result is None:
+        return stock_steps(s.initial, s.before), None, []
     steps = planning_steps(s.initial, s.result)
     reviews, rows, events, checkpoint = [], [], [], None
     if s.decision:
@@ -82,6 +84,12 @@ def connector(shape="down"):
 
 
 def diagram(steps, selected):
+    if len(steps) == 2:
+        with st.container(key="flow", gap=None):
+            node(steps[0], selected, compact=True)
+            connector("down")
+            node(steps[1], selected, compact=True)
+        return
     # planning_steps() always supplies both sides of the rush decision.
     # The manager's reviews and order history can grow below those seven steps.
     stock, base, b, gap, c, skip, rank = steps[:7]
@@ -138,9 +146,15 @@ def show_map():
     # An earlier selection may have disappeared after a new decision.
     if selected not in {step.key for step in steps}:
         selected = latest.key if current or s.rejecting else default.get(s.page, latest.key)
+        if s.result is None and s.page == "Supplier quotes":
+            selected = "base"
     confirmed = sum(r["cents"] for r in rows if r["status"] == "confirmed")
     state = latest.summary if latest.status == "waiting" else latest.title
-    mode = "Offline simulation" if s.model_calls is None else "OpenRouter · Simulated suppliers"
+    mode = "Saved example · Rule-based simulation" if s.public else "Offline simulation"
+    if s.result is None:
+        mode = "Stock and catalog · No quotes requested"
+    elif s.model_calls is not None:
+        mode = "OpenRouter · Simulated suppliers"
     with st.container(key="decision_map", gap="small"):
         st.html(f'<div class="map-banner"><div><b>Dallas · Sandwiches</b>'
                 f'<div>{mode} · {escape(s.page)} · {money(confirmed)} confirmed</div></div>'
@@ -150,7 +164,8 @@ def show_map():
         if current and current != s.decision:
             st.warning("A different tab changed this run. This map shows the latest saved decision.")
         elif current and current.status == "pending" and s.page == "Review" and "simulation" in s:
-            st.caption(f"Selected simulation · {s.simulation} · Runs only on approval")
+            label = simulation_label(s.initial, s.simulation)
+            st.caption(f"Selected simulation · {label} · Runs only on approval")
         with st.container(key="map_body", gap=None):
             left, right = st.columns([1.55, 1], gap=None)
             with left:
@@ -158,7 +173,10 @@ def show_map():
             with right:
                 inspector(steps, selected)
         with st.container(horizontal=True, vertical_alignment="center"):
-            st.caption("Solid lines show the path taken. Dashed lines show the skipped branch.")
+            if s.result is None:
+                st.caption("Open Supplier quotes to see how the remaining shortage is handled.")
+            else:
+                st.caption("Solid lines show the path taken. Dashed lines show the skipped branch.")
             if st.button("Back to " + s.page.lower(), key="map_close", icon=":material/arrow_back:"):
                 close_map()
                 st.rerun()

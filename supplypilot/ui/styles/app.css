@@ -195,6 +195,7 @@
   .brand {padding: 0 12px; font-size: 12px}
   .brand span {display: none}
   .st-key-steps .stButton button {flex-direction: column; justify-content: flex-start; gap: 5px; height: 64px}
+  .st-key-steps button [data-testid="stMarkdownContainer"] {white-space: normal; overflow: visible}
   .st-key-steps .stButton button p {font-size: 12px; line-height: 1.2; text-align: center}
   .st-key-steps .stButton {background: none}
   .st-key-steps .stElementContainer {flex: 1 1 0; min-width: 0}
@@ -218,4 +219,205 @@
 @media (max-width: 400px) {
   .brand {display: grid; grid-template-columns: 1fr auto; gap: 0 6px; padding: 8px 12px}
   .brand strong {grid-row: span 2}
+}
+
+/* The public walkthrough starts with the known stock and the two available sources. */
+.stock-equation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 3vw, 54px);
+  padding: 20px 14px;
+  text-align: center;
+  background: #f6f9f9;
+  border-radius: 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.public-stock td:last-child span {font-weight: 600; font-size: 13px; padding: 5px 9px; border-radius: 7px}
+@media (max-width: 620px) {
+  .public-stock :is(td, th):nth-child(2) {display: none}
+  .public-stock table :is(td, th) {font-size: 12px; padding: 10px 5px}
+  .public-stock td:last-child span {font-size: 11px; padding: 4px}
+  .st-key-steps .stButton button p {font-size: 11px}
+  .st-key-steps button [data-testid="stMarkdownContainer"] {max-width: 53px; white-space: normal}
+}
+.stock-equation b, .live-allowance strong {
+  display: block;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -.035em;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.stock-equation span {font-size: 24px; color: #708786}
+.stock-equation div:last-child b {color: var(--teal)}
+.quote-heading {align-items: center; gap: 16px}
+.quote-heading .quote-coverage {width: clamp(225px, 26%, 340px)}
+.quote-heading .meter {margin: 8px 0 0; height: 8px}
+
+/* Both quote modes use Streamlit's keyboard-accessible controls. */
+.st-key-quote_controls {
+  justify-content: space-between;
+  gap: 12px;
+  border-block: 1px solid var(--line);
+  padding-block: 14px;
+}
+.st-key-quote_controls .stMarkdown p {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: right;
+}
+.st-key-quote_controls .st-key-example [data-baseweb="select"] > div {
+  background: white;
+  border-color: var(--line);
+  border-radius: 9px;
+}
+.st-key-quote_controls .st-key-example [data-baseweb="select"]:focus-within > div {border-color: var(--teal)}
+.st-key-quote_controls [data-testid="stButtonGroup"] {
+  padding: 4px;
+  border-radius: 11px;
+  background: #edf3f2;
+  width: fit-content;
+}
+.st-key-quote_controls button[data-variant="segmented_control"] {
+  padding-inline: 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--muted);
+  background: transparent;
+}
+.st-key-quote_controls button[data-variant="segmented_control"] p {font-size: 14px; font-weight: 600}
+.st-key-quote_controls button[role="radio"][aria-checked="true"] {
+  background: white;
+  border-color: var(--line);
+  color: var(--teal);
+  box-shadow: 0 1px 3px #0d443416;
+}
+.st-key-quote_controls button[data-variant="segmented_control"]:enabled:hover {color: var(--teal)}
+.st-key-quote_controls button[role="radio"]::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  background: currentColor;
+  mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23006e5d' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5'/%3E%3C/svg%3E");
+}
+.st-key-quote_controls button[role="radio"]:last-of-type::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23006e5d' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M13 2 4 14h7l-1 8 10-13h-8l1-7Z'/%3E%3C/svg%3E");
+}
+.quote-table :is(td, th) {padding: 13px 18px}
+@media (min-width: 811px) {
+  .quote-table td:first-child::before {
+    content: "";
+    float: left;
+    width: 40px;
+    height: 40px;
+    margin-right: 12px;
+    border-radius: 10px;
+    background: #eff5f3 center / 20px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233e6761' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M2 17V5h13v12H9m-7 0h2m11 0h1m5 0h1v-6l-3-3h-4M8.5 17.5a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 1 1 4.5 0Zm12 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 1 1 4.5 0Z'/%3E%3C/svg%3E");
+  }
+  .quote-table td.rush::before {
+    background-color: #fff3db;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238c570f' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M13 2 4 14h7l-1 8 10-13h-8l1-7Z'/%3E%3C/svg%3E");
+  }
+}
+.quote-table :is(td, th):nth-child(2) {text-align: left; white-space: normal}
+.quote-table small {display: block; color: var(--muted); font-size: 13px; font-weight: 400}
+.quote-table .chip {display: inline-block}
+.quote-table .mint::before {content: "✓"; margin-right: 5px}
+.quote-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  padding: 14px 18px;
+  border-radius: 10px;
+}
+.quote-summary.mint b::before {content: "✓"; margin-right: 8px}
+
+/* Explain the live inquiry and distinguish session allowance from today's shared cap. */
+.live-offer {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  font-size: 15px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.live-offer > div {padding: clamp(20px, 2.25vw, 36px)}
+.live-explainer {display: flex; gap: 16px; align-items: flex-start}
+.live-explainer h3 {
+  margin: 0;
+  padding: 0 0 8px;
+  font-size: 19px;
+  color: var(--ink);
+  letter-spacing: -.02em;
+}
+.agent-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: #e2f4ee center / 25px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23006e5d' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M6 7h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM12 7V3H9M2 12v4m20-4v4M9 12v2m6-2v2m-5 3h4'/%3E%3C/svg%3E");
+  color: var(--teal);
+  border-radius: 12px;
+}
+.live-disclosure {color: var(--teal); font-size: 14px; margin-top: 17px}
+.live-disclosure::before {content: "ⓘ"; margin-right: 6px}
+.live-allowance {
+  background: #f0f8f5;
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+.live-allowance b {color: var(--ink)}
+.live-allowance small {font-size: 13px}
+.balances {display: flex; gap: clamp(14px, 3vw, 44px); font-size: 14px}
+.balances strong {color: var(--teal)}
+.balances div + div {padding-left: clamp(14px, 3vw, 44px); border-left: 1px solid #cfe2dc}
+
+@media (max-width: 810px) {
+  .quote-heading .quote-coverage {width: 100%}
+  .st-key-quote_controls .stElementContainer:has(.stSpace) {display: none}
+  .st-key-quote_controls .st-key-mode {flex-basis: 100%}
+  .st-key-quote_controls .stMarkdown p {text-align: left}
+  .quote-table :is(td, th) {padding: 10px}
+  .live-offer {grid-template-columns: 1fr}
+  .live-allowance {border: none; border-top: 1px solid var(--line); gap: 8px}
+}
+@media (max-width: 680px) {
+  .stock-equation {flex-direction: column; gap: 4px; padding: 12px}
+  .stock-equation div {width: 100%; display: flex; align-items: center; gap: 12px}
+  .stock-equation b {min-width: 65px; font-size: 21px; text-align: right}
+  .stock-equation span {position: absolute; opacity: 0}
+  .stock-equation div:not(:first-child) b::before {content: "−"; margin-right: 8px}
+  .stock-equation div:last-child {margin-top: 3px; padding-top: 6px; border-top: 1px solid var(--line)}
+  .stock-equation div:last-child b::before {content: "="}
+  .st-key-quote_controls {gap: 6px}
+  .st-key-quote_controls .st-key-example {flex: 1 1 100%; min-width: 0}
+  .st-key-quote_controls button[data-variant="segmented_control"] {padding-inline: 8px}
+  .quote-table table, .quote-table tbody {display: block}
+  .quote-table thead {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)}
+  .quote-table tr {display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 12px}
+  .quote-table tr :is(td, td:first-child) {position: static; border: 0; box-shadow: none; padding: 0}
+  .quote-table tr + tr {border-top: 1px solid var(--line)}
+  .quote-table tr td:nth-child(2) {text-align: right; align-self: center}
+  .quote-table tr td:nth-child(3) {text-align: left}
+  .quote-table tr td:nth-child(3)::before {content: "Arrival "; color: var(--muted)}
+  .quote-table tr td:nth-child(4)::before {content: "Incl. fees "; color: var(--muted)}
+  .quote-table tr td:last-child {grid-column: 1 / -1; text-align: left}
+  .live-offer > div, .quote-summary {padding: 14px}
+  .agent-mark {display: none}
+  .live-explainer h3 {font-size: 17px}
+  .balances strong {font-size: 23px}
 }

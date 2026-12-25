@@ -2,7 +2,9 @@
 
 **[Try SupplyPilot on Streamlit](https://supply-pilot.streamlit.app/)** · [Public demo setup and limits](PUBLIC-DEMO.md)
 
-Live API opens when runs are available. Choose **Saved examples** to explore four supplier scenarios without spending a run. The public entry point is [streamlit_app.py](streamlit_app.py). The local walkthrough below uses [app.py](app.py).
+The public demo starts at **Stock check**. In step 2, **Supplier quotes**, choose a **Supplier scenario**. **Saved examples** is preselected, so you can follow the whole workflow for free. This is the only step with a **Live API** option. Check the remaining runs and click **Run with OpenRouter** if you want the model to choose the inquiries.
+
+The [public walkthrough](PUBLIC-DEMO.md#try-it-in-a-minute) uses [streamlit_app.py](streamlit_app.py). The local walkthrough below uses [app.py](app.py).
 
 SupplyPilot helps a manager stock three cafés for one sales day. If a supplier offers only part of the order, should the manager pay for a rush delivery, risk losing sales, or release another café’s safety stock?
 
@@ -12,7 +14,7 @@ The demo uses seven synthetic CSVs, one procurement agent and local simulations.
 
 [![SupplyPilot compares a $199 rush delivery with two $171.50 alternatives for Dallas](docs/screenshots/03-compare-plans.png)](docs/screenshots/README.md)
 
-Explore 50 screenshots across the [manager walkthrough](docs/screenshots/README.md) and [Behind the scenes](docs/screenshots/behind-the-scenes/README.md). Trace why the agent asks C for ten sandwiches and how Python checks a missing confirmation without placing a second order.
+Explore 50 screenshots across the [manager walkthrough](docs/screenshots/README.md) and [Behind the scenes](docs/screenshots/behind-the-scenes/README.md). Trace why the agent asks Supplier C for ten sandwiches and how Python checks a missing confirmation without placing a second order.
 
 ## Set up Python
 
@@ -36,19 +38,19 @@ On Windows, create the environment with `py -3.12 -m venv .venv` and use `.\.ven
 
 Open the local URL printed by Streamlit, usually [http://localhost:8501](http://localhost:8501). Press **Ctrl+C** in the terminal to stop the app.
 
-A new session opens at **Compare plans** with **Offline** and **B offers 15 · C can rush** selected. The demo clock starts at 7:10 PM Dallas time on December 24, 2026. Select **Stock check** to start at the beginning and see how moving stock affects all three cafés.
+A new local session opens at **Compare plans** with **Offline** and **Supplier B offers 15 · Supplier C can rush 10** selected. The demo clock starts at 7:10 PM Dallas time on December 24, 2026. Select **Stock check** to start at the beginning and see how moving stock affects all three cafés.
 
 1. **Stock check** shows why Dallas needs 105 more sandwiches. Change the simulated supplier availability here before opening a review.
-2. **Supplier quotes** shows the initial $126 plan, B’s offer of 15 and C’s rush quote for 10.
+2. **Supplier quotes** shows the initial $126 plan, Supplier B’s offer of 15 and Supplier C’s rush quote for 10.
 3. **Compare plans** shows how the $199 rush plan compares with two $171.50 alternatives. Select a card to see the trade-off.
 4. **Review** lists every action, fee and arrival. Approve the whole plan or reject it. Releasing protected stock requires a separate checkbox.
 5. **Status** shows what was confirmed and how much is committed. A receipt would be needed to change physical stock.
 
-For a recovery example, review the $199 plan and set **Simulate on approval** to **B confirmation is lost**. After approval, select **Check original order**. Python looks up B’s transaction ID before continuing with C. You can also try a refusal or an expired quote. Each changed plan needs fresh approval.
+For a recovery example, review the $199 plan and set **Simulate on approval** to **Supplier B’s confirmation is lost**. After approval, select **Check original order**. Python looks up Supplier B’s transaction ID before continuing with Supplier C. You can also try a refusal or an expired quote. Each changed plan needs fresh approval.
 
 Open [**Behind the scenes**](docs/screenshots/behind-the-scenes/README.md) during a simulation to inspect calculations, supplier requests, replies and decision history. LangGraph pauses when you open **Review**. SQLite saves the comparison, decisions and simulated transactions in `.supplypilot/`. Reopen the URL containing `?run=…` on the same installation to return to that review or status.
 
-### Choose Offline or Live API
+### Choose Offline or Live API locally
 
 **Offline** is the default. Python chooses eligible inquiries using local rules. No API key is needed.
 
@@ -74,7 +76,7 @@ One procurement agent can request simulated quotes and compare sourcing plans. P
 
 ## Repository guide
 
-**If B offers 15 of the 25 missing sandwiches, why ask C for 10?** Follow `run_procurement` in [procurement.py](supplypilot/procurement.py) from the first comparison through the supplier replies. The [Python walkthrough](#follow-the-dallas-decision-in-python) prints the three choices the manager sees.
+**If Supplier B offers 15 of the 25 missing sandwiches, why ask Supplier C for 10?** Follow `run_procurement` in [procurement.py](supplypilot/procurement.py) from the first comparison through the supplier replies. The [Python walkthrough](#follow-the-dallas-decision-in-python) prints the three choices the manager sees.
 
 Run [app.py](app.py), [compare.py](compare.py) or [sandwiches.py](sandwiches.py) from the project root. The scripts, notebooks and tests import the same [supplypilot](supplypilot/) package. For example, `from supplypilot.records import load_scenarios` loads the CSV reader.
 
@@ -151,7 +153,7 @@ The CLI starts at 3 PM Dallas time on December 24, 2026. Deliveries must arrive 
 | Dallas example | Additional supply | Proposed spend | Dallas after receipt |
 | --- | --- | ---: | ---: |
 | `compare.py sandwiches` | B has yet to confirm the fee and arrival | $126.00 | 100 |
-| `compare.py sandwiches --confirm-b` or **B offers all 25** in the app | B supplies 25 | $196.50 | 125 |
+| `compare.py sandwiches --confirm-b` or **Supplier B offers all 25** in the app | B supplies 25 | $196.50 | 125 |
 | Default app run | B supplies 15 and C rushes ten | $199.00 | 125 |
 
 You can use product IDs or the names shown below. For example, `compare.py P001 --confirm-b` and `compare.py sandwiches --confirm-b` give the same report. The flag changes only B’s sandwich offer in memory, confirming a 7:45 AM arrival and an $8 fee.

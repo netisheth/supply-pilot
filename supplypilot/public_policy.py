@@ -29,6 +29,7 @@ class Allowance:
     shared: int | None
     available: int
     notice: str = ""
+    daily_limit: int = MAX_DAILY_LIMIT
 
 
 class Unavailable(Exception):
@@ -126,7 +127,7 @@ def allowance() -> Allowance:
     if shared == 0:
         state["public_full_day"] = day
         return Allowance(session, 0, 0, _DAY_FULL)
-    return Allowance(session, shared, min(session, shared))
+    return Allowance(session, shared, min(session, shared), daily_limit=settings["daily_limit"])
 
 
 def _reserve(settings, day):

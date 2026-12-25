@@ -1,21 +1,32 @@
 # SupplyPilot on Streamlit
 
-Open the demo to make a decision for Dallas. With **B offers 15 · C can rush**, is it worth paying another $27.50 to protect sales and keep Plano’s buffer? Choose **Saved examples** for the repeatable walkthrough or **Live API** to let the model choose inquiries when runs are available.
+[Open SupplyPilot](https://supply-pilot.streamlit.app/) to decide whether Dallas should pay an extra $27.50 for a rush delivery. You can complete all five steps for free with **Saved examples**.
 
 ## Try it in a minute
 
-1. Open **Saved examples** and compare the $199 plan with both $171.50 alternatives. Click **Behind the scenes** to see the requests, quotes and calculations.
-2. Review the $199 plan. Select **B confirmation is lost** and approve the simulation.
-3. Click **Check original order**. Look for one order from B and a single rush order from C. Physical stock stays at 20 until receipt.
+1. **Stock check** shows why Dallas needs 105 more sandwiches. Plano can spare 20 and Supplier A can deliver 60, leaving 25 to source.
+2. Open **Supplier quotes**. Keep **Saved examples** selected and choose **Partial offer · Rush available** under **Supplier scenario**. Supplier B offers 15 of the 25 requested. Supplier C can rush the last 10.
+3. In **Compare plans**, compare the $199 rush plan with both $171.50 alternatives. Open **Behind the scenes** to see the requests, replies and calculations.
+4. Open **Review** for the $199 plan. Set **Simulate on approval** to **Supplier B’s confirmation is lost** and approve the simulation.
+5. In **Status**, click **Check original order**. Look for one order from Supplier B and a single rush order from Supplier C. Physical stock stays at 20 until receipt.
 
-The four examples save the supplier conditions in [CASES](app.py). Python replays the same rules and recomputes the options from the synthetic CSVs. These are interactive simulations. They use no model calls.
+## Choose how to request quotes
 
-| Saved scenario | Recommended spend | What changes |
+Only **Supplier quotes** offers a choice between **Saved examples** and **Live API**. Both use the same **Supplier scenario** selector and simulated suppliers.
+
+- **Saved examples** uses local rules to choose inquiries. Python recalculates the plans from synthetic café data and the [scenario settings](app.py).
+- **Live API** shows the remaining runs. Click **Run with OpenRouter** to let the model choose eligible inquiries, preview a plan or stop. Python validates the requests and ranks the plans.
+
+Before opening **Review**, switch between saved and live quotes to compare the results. Returning to a completed live scenario reuses its result, even after navigating away. A badge on **Compare plans**, **Review** and **Status** identifies the quote source. Opening **Review** locks the scenario and source. **New simulation** clears the live results and starts at **Stock check** with your remaining allowance intact.
+
+### What to expect from saved examples
+
+| Supplier scenario | Recommended spend | What changes |
 | --- | ---: | --- |
-| B offers 15 and C can rush | $199.00 | Ten from C complete the plan. |
-| B offers all 25 | $196.50 | No rush delivery is needed. |
-| B cannot promise an arrival | $153.50 | Even with ten from C, ten sales are at risk. |
-| B offers 15 and there is no rush slot | $171.50 | Compare missed sales with a release of protected stock. |
+| Partial offer · Rush available | $199.00 | Supplier B offers 15. Supplier C can rush 10 to cover the full target, including the reserve. |
+| Partial offer · No rush slot | $171.50 | Supplier B offers 15. Compare missed sales with releasing Plano’s protected stock. |
+| Full offer from Supplier B | $196.50 | Supplier B can supply all 25. No rush delivery is needed. |
+| No delivery time from Supplier B | $153.50 | Even with 10 from Supplier C, 10 sales are at risk. |
 
 ## Run the public version
 
@@ -44,8 +55,9 @@ upstash_token = ""
 
 ## What counts as a run?
 
-- Live API opens by default when configured and the counter has room. The displayed allowance is the smaller of five attempts per Streamlit session and ten shared per UTC day. The shared limit can be lowered to 1–10. A new browser session can reset the session count. The shared counter survives restarts and resets at midnight UTC.
-- Opening the demo reads the shared count. Only **Run with OpenRouter** starts a live attempt. Another visitor can claim a slot before you click. The server checks again with an atomic reservation. Failed attempts after reservation count. Redis receives only commands, a dated key and numbers.
+- The default **Saved examples** walkthrough needs no Redis or OpenRouter access. Selecting **Live API**, revisiting a result and switching between steps cost no runs. Only **Run with OpenRouter** starts a live attempt.
+- Each session gets up to five attempts, subject to a shared limit of ten per UTC day across all SupplyPilot visitors. The shared limit can be set to 1–10. A new browser session can reset the session count. The shared counter survives restarts and resets at midnight UTC.
+- Another visitor can claim a slot before you click. The server checks again with an atomic reservation. Failed attempts after reservation count. Redis receives only commands, a dated key and numbers.
 - One run allows up to four model requests, each with at most 300 output tokens. These use synthetic café facts and quote information. Suppliers, orders, approvals and recovery are simulated. The server checks for a funded monthly or one-time key capped at $5 or less before each request. Calls already in flight can still incur charges. Upstash has separate usage limits.
 - If access or limits cannot be verified, the demo offers saved examples. A live model that skips a question or fails during planning leaves a labeled comparison using the confirmed facts so far. You can finish reviewing the last live plan before the next simulation switches to saved examples.
 - Each public simulation uses its own temporary SQLite files. Opening another visitor’s URL cannot recover their choices or submit their orders. Refreshing starts over. Reviews and status checks never spend another run.

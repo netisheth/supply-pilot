@@ -6,7 +6,9 @@ import streamlit as st
 
 from supplypilot.compare import money
 from supplypilot.procurement import dallas_gap
+from supplypilot.public_policy import SESSION_LIMIT
 from supplypilot.records import Offer
+from supplypilot.ui.decision_steps import simulation_label, source
 from supplypilot.ui.map_view import open_map
 
 DALLAS, PLANO = "C001", "C002"
@@ -18,11 +20,7 @@ def clock(value):
     return value.strftime("%I:%M %p").lstrip("0")
 
 
-def source(facts, key):
-    return (facts.cafe_names | facts.supplier_names)[key]
-
-
-def header(initial, now, *, locked, preparing, on_mode_change, saved_label="Offline"):
+def header(initial, now, *, locked, preparing, on_mode_change, saved_label="Offline", public=False):
     st.html(f"""
     <div class="brand">
       <strong>SupplyPilot</strong><span>Manager workspace</span>
@@ -35,10 +33,11 @@ def header(initial, now, *, locked, preparing, on_mode_change, saved_label="Offl
           {initial.day:%a, %b %d} &nbsp; · &nbsp; By {clock(initial.cutoff)} CT
           &nbsp; · &nbsp; ${initial.budget_cents / 100:g} budget</div>
         </div>""")
-        st.radio("Planning mode", [saved_label, "Live API"], key="mode", horizontal=True,
-                 label_visibility="collapsed", disabled=locked, on_change=on_mode_change)
+        if not public:
+            st.radio("Planning mode", [saved_label, "Live API"], key="mode", horizontal=True,
+                     label_visibility="collapsed", disabled=locked, on_change=on_mode_change)
         st.button("Behind the scenes", icon=":material/account_tree:", key="trace",
-                  disabled=preparing, on_click=open_map)
+                  disabled=preparing and not public, on_click=open_map)
 
 
 def live_summary(result, calls):
@@ -47,7 +46,13 @@ def live_summary(result, calls):
     count = f"{calls} model request{'s' if calls != 1 else ''}"
     label = f"Initial comparison · OpenRouter · {count} · Simulated suppliers"
     if dallas_gap(result.after):
-        st.warning(label + "  \n" + " ".join(result.notes[1:]))
+        # Procurement stores supplier notes under the original CSV names.
+        names = {name: source(result.scenario, key) for key, name in result.scenario.supplier_names.items()}
+        notes = []
+        for message in result.notes[1:]:
+            name, sep, detail = message.partition(": ")
+            notes.append(f"{names[name]} · {detail}" if sep and name in names else message)
+        st.warning(label + "  \n" + " ".join(notes))
     else:
         st.caption(label)
 
@@ -63,13 +68,18 @@ def note(title, detail, warn=False):
     st.html(f'<div class="note {color}"><b>{escape(title)}</b> {escape(detail)}</div>')
 
 
-def table(headings, rows):
+def table(headings, rows, *, stock_styles=False):
     head = "".join(f"<th>{escape(h)}</th>" for h in headings)
     body = ""
     for row in rows:
-        cells = "".join(f"<td>{escape(str(value))}</td>" for value in row)
+        values = [escape(str(value)) for value in row]
+        if stock_styles:
+            color = "amber" if values[-1].startswith("Short") else "mint"
+            values[-1] = f'<span class="{color}">{values[-1]}</span>'
+        cells = "".join(f"<td>{value}</td>" for value in values)
         body += f"<tr>{cells}</tr>"
-    st.html(f'<div class="ledger"><table><thead><tr>{head}</tr></thead>'
+    css = "ledger public-stock" if stock_styles else "ledger"
+    st.html(f'<div class="{css}"><table><thead><tr>{head}</tr></thead>'
             f'<tbody>{body}</tbody></table></div>')
 
 
@@ -83,7 +93,7 @@ def totals(label, cost, budget, pending=0):
 
 # region Stock check and supplier quotes
 
-def stock(initial, before):
+def stock(initial, before, *, public=False):
     dallas, plano = before.positions[DALLAS], before.positions[PLANO]
     intro(f"Dallas needs {dallas.gap} more sandwiches",
           f"{dallas.demand} forecast sales + {dallas.buffer} in reserve − {dallas.usable} usable today.",
@@ -93,14 +103,139 @@ def stock(initial, before):
         position = f"Short {p.gap}" if p.gap else f"Can spare {p.surplus}" if p.surplus else "Covered"
         on_hand = sum(lot.quantity for lot in initial.inventory if lot.cafe_id == key)
         rows.append([source(initial, key), on_hand, p.usable, p.demand, p.buffer, position])
-    table(["Café", "On hand", "Usable", "Forecast", "Buffer", "Position"], rows)
+    table(["Café", "On hand", "Usable", "Forecast", "Buffer", "Position"], rows, stock_styles=public)
+    if public:
+        # Each term comes from the same initial plan shown on the quote screen.
+        terms = [f'<div><b>{dallas.gap}</b>{escape(source(initial, DALLAS))} shortage</div>']
+        for action in before.best.actions:
+            name = escape(source(initial, action.source_id))
+            terms.append(f'<span>−</span><div><b>{action.units}</b>from {name}</div>')
+        terms.append(f'<span>=</span><div><b>{dallas_gap(before)}</b>Still needed</div>')
+        st.html('<div class="stock-equation">' + "".join(terms) + '</div>')
+        return
+
     for action in before.best.actions:
         if action.source_id == PLANO:
             lots = ", ".join(lot for lot, units in action.lots)
-            note("Move the stock that expires first.",
-                 f"Plano can send {action.units} from lot {lots} for {money(action.cost_cents)} "
-                 f"and keep {plano.usable - action.units}. Dallas still needs "
-                 f"{dallas.gap - action.units} from suppliers.")
+            detail = (f"Plano can send {action.units} from lot {lots} for {money(action.cost_cents)} "
+                      f"and keep {plano.usable - action.units}.")
+            for offer in before.best.actions:
+                if offer.source_id in initial.supplier_names:
+                    detail += f" {source(initial, offer.source_id)} can deliver {offer.units}."
+            note("Move the stock that expires first.", f"{detail} Dallas still needs {dallas_gap(before)} more.")
+
+
+def quote_heading(initial, before):
+    """Show the starting position, before the agent makes any inquiries."""
+    dallas = before.positions[DALLAS]
+    target = dallas.demand + dallas.buffer
+    projected = before.best.projected[DALLAS].available
+    parts = [f"{dallas.usable} on hand"]
+    parts.extend(f"{a.units} from {source(initial, a.source_id)}" for a in before.best.actions)
+    st.html(f"""
+    <div class="intro quote-heading">
+      <div><h2>How can {escape(source(initial, DALLAS))} cover the last {dallas_gap(before)}?</h2>
+        {escape(" + ".join(parts))}.</div>
+      <div class="quote-coverage">
+        <div class="pair">Before new quotes <b>{projected} / {target}</b></div>
+        <div class="meter"><span style="width:{min(1, projected / max(1, target)):.2%}"></span></div>
+      </div>
+    </div>""")
+
+
+def live_offer(initial, session, shared, limit):
+    """Display the last allowance check. Rendering never reserves a run."""
+    shared_left = "—" if shared is None else str(shared)
+    st.html(f"""
+    <div class="live-offer">
+      <div class="live-explainer">
+        <div class="agent-mark" aria-hidden="true"></div>
+        <div><h3>Let the agent request quotes</h3>
+          The agent can ask {escape(source(initial, B))} for 25 sandwiches. If only 15 are available,
+          the agent can ask {escape(source(initial, C))} to rush the last 10.
+          <div class="live-disclosure">Only the AI model is live. Suppliers and orders are simulated.</div>
+        </div>
+      </div>
+      <div class="live-allowance">
+        <b>Live runs remaining</b>
+        <div class="balances">
+          <div><strong>{session} / {SESSION_LIMIT}</strong>This session</div>
+          <div><strong>{shared_left} / {limit}</strong>Shared today</div>
+        </div>
+        <small>Shared runs reset at 00:00 UTC.</small>
+      </div>
+    </div>""")
+
+
+def quote_results(initial, result, *, expired=False):
+    """Show quoted quantities and fees separately from the planner's chosen spend."""
+    if expired:
+        note("Original quote history.", f"{source(initial, B)}’s quote has expired. "
+             "Compare plans to see the current choices.", True)
+    rows = []
+    # Only B and C can be asked in this demo. When asked together, both
+    # replies share a single projection. There is no intermediate plan.
+    batched = len(result.rounds) == 1 and len(result.history) > 1
+    for index, reply in enumerate(result.history):
+        request, offer = reply.request, reply.offer
+        name = source(initial, request.supplier_id)
+        level = request.service_level.title()
+        arrival = cost = "—"
+        if offer and reply.status in ("full", "partial"):
+            response = f"{offer.capacity} of {request.quantity} offered"
+            arrival = clock(offer.arrival)
+            cost = money(offer.capacity * offer.unit_cents + offer.fee_cents)
+            if expired and request.supplier_id == B:
+                response += " · Expired"
+        else:
+            response = reply.reason or reply.status.title()
+            if reply.status == "unconfirmed":
+                arrival = "Unconfirmed"
+        comparison = result.rounds[index] if index < len(result.rounds) else result.after
+        gap = dallas_gap(comparison)
+        shortage = f"{gap} still needed" if gap else "Gap covered"
+        color = "amber" if gap else "mint"
+        rows.append(f"""
+          <tr>
+            <td class="{escape(request.service_level)}"><b>{escape(name)}</b><small>{escape(level)} delivery</small></td>
+            <td>{escape(response)}</td>
+            <td>{arrival}</td>
+            <td>{cost}</td>
+            <td><span class="chip {color}">{shortage}</span></td>
+          </tr>""")
+    if rows:
+        st.html(f"""
+        <div class="ledger quote-table"><table>
+          <thead><tr><th>Supplier</th><th>Response</th><th>Arrival</th>
+            <th>Cost incl. fees</th><th>Dallas shortage</th></tr></thead>
+          <tbody>{"".join(rows)}</tbody>
+        </table></div>""")
+        if batched:
+            st.caption("The two requests went out together. Both rows show the shortage after both replies.")
+        elif all(q.request.supplier_id != C for q in result.history):
+            why = "The target was covered." if not dallas_gap(result.after) else "The agent stopped asking for quotes."
+            st.caption(f"No rush quote requested from {source(initial, C)}. {why}")
+    else:
+        note("No supplier inquiries.", "Only the initial offers count toward this plan.", True)
+
+    plan = result.after.best
+    dallas = result.after.positions[DALLAS]
+    target = dallas.demand + dallas.buffer
+    projected = plan.projected[DALLAS].available
+    sources_used = {a.source_id for a in plan.actions}
+    baseline = [source(initial, a.source_id) for a in result.before.best.actions if a.source_id in sources_used]
+    total = f"{money(plan.score.spend_cents)} total"
+    if baseline:
+        total += " including " + " and ".join(baseline)
+    color = "amber" if expired or projected < target else "mint"
+    prefix = "Original plan · " if expired else ""
+    st.html(f"""
+    <div class="quote-summary {color}">
+      <b>{prefix}{projected} of {target} sandwiches projected</b>
+      <span>{escape(total)}</span>
+    </div>""")
+    with st.expander("How were these quotes evaluated?"):
+        quotes(initial, result, expired=expired)
 
 
 def event(title, detail, result):
@@ -109,9 +244,10 @@ def event(title, detail, result):
 
 
 def quotes(initial, result, expired=False):
+    b, c = source(initial, B), source(initial, C)
     if expired:
-        intro("Original quote history", "B’s quote has expired. These earlier projections are "
-              "shown for reference. Compare plans for the current choices.", "B expired", True)
+        intro("Original quote history", f"{b}’s quote has expired. These earlier projections are "
+              "shown for reference. Compare plans for the current choices.", f"{b}’s quote expired", True)
     else:
         title = "Supplier quotes" if dallas_gap(result.after) else "The quotes cover the gap"
         intro(title, "Each projection includes the stock already in Dallas.", "No orders placed")
@@ -131,7 +267,7 @@ def quotes(initial, result, expired=False):
             st.text(f"{source(initial, item.source_id)} · {item.reason}")
         for supplier in initial.suppliers:
             if not any(o.supplier_id == supplier.supplier_id for o in initial.offers):
-                st.text(f"{supplier.supplier_name} · No Dallas sandwich offer")
+                st.text(f"{source(initial, supplier.supplier_id)} · No Dallas sandwich offer")
         for offer in initial.offers:
             if offer.arrival and offer.arrival > initial.cutoff:
                 st.caption(f"{source(initial, offer.supplier_id)} arrives at {clock(offer.arrival)}, "
@@ -150,8 +286,8 @@ def quotes(initial, result, expired=False):
         event(f"Agent · Ask {name} for {request.quantity} · {request.service_level} delivery",
               f"{reply.status.title()} · {detail}", projection(plan))
     if result.history:
-        note("Why ask B first?", "B could cover the entire gap. The agent only asks C about "
-             "rush delivery if more sandwiches are still needed.")
+        note(f"Why ask {b} first?", f"{b} could cover the entire gap. The agent only asks {c} "
+             "about rush delivery if more sandwiches are still needed.")
     else:
         note("No supplier inquiries.", "The comparison uses only the original catalog.", True)
 
@@ -167,7 +303,7 @@ def deadline(facts, plan):
         return ""
     first = min(offers, key=lambda o: o.valid_until)
     minutes = int((first.valid_until - facts.as_of).total_seconds() / 60)
-    return f"{source(facts, first.supplier_id)} expires at {clock(first.valid_until)} · {minutes} min left"
+    return f"{source(facts, first.supplier_id)}’s quote expires at {clock(first.valid_until)} · {minutes} min left"
 
 
 def compare_intro(facts, selected, result):
@@ -175,19 +311,20 @@ def compare_intro(facts, selected, result):
     title = "How should Dallas cover the shortage?"
     detail = f"Dallas needs {dallas.demand} for sales and {dallas.buffer} in reserve."
     if facts.as_of > result.scenario.as_of:
-        title = "Choose a plan without B"
-        detail = "B’s quote expired before approval. No orders were sent. Review the updated plans."
+        title = f"Choose a plan without {source(facts, B)}"
+        detail = "The quote expired before approval. No orders were sent. Review the updated plans."
     elif result.history:
         reply = result.history[0]
+        supplier = source(facts, reply.request.supplier_id)
         if reply.status == "partial":
             remaining = reply.request.quantity - reply.offer.capacity
             title = f"How should Dallas cover the last {remaining}?"
-            detail = f"B offered {reply.offer.capacity} of the {reply.request.quantity} requested. " + detail
+            detail = f"{supplier} offered {reply.offer.capacity} of the {reply.request.quantity} requested. " + detail
         elif reply.status == "full":
             title = "Should Dallas use the Plano transfer?"
-            detail = "B can supply the full request. " + detail
+            detail = f"{supplier} can supply the full request. " + detail
         else:
-            detail = "B could not guarantee delivery. " + detail
+            detail = f"{supplier} could not guarantee delivery. " + detail
     intro(title, detail, deadline(facts, selected.plan), warn=True)
 
 
@@ -276,7 +413,8 @@ def review_details(review, initial, rows):
     plan, facts = review.plan, review.scenario
     if rows:
         cost = sum(r["cents"] for r in rows if r["status"] == "confirmed")
-        note("B declined.", f"{money(cost)} stays committed. Only new actions need approval.", True)
+        note(f"{source(initial, B)} declined.",
+             f"{money(cost)} stays committed. Only new actions need approval.", True)
     intro("Review the replacement" if rows else "Review the selected plan",
           f"Version {review.version} · One decision for all listed actions · All times in Dallas",
           deadline(facts, plan), True)
@@ -343,20 +481,22 @@ def status(initial, review, rows, checked_id):
         intro(title,
               "No new actions were submitted. " + detail, "Closed")
     elif current and current[-1]["status"] == "unknown":
-        intro("Did B receive the order?", "The confirmation is missing. Other actions are paused.",
+        name = source(initial, current[-1]["source"])
+        intro(f"Did {name} receive the order?", "The confirmation is missing. Other actions are paused.",
               "Status unknown", True)
         note(f"Check {current[-1]['transaction_id']}.",
              f"{money(pending)} is still in question. Checking the original ID avoids a duplicate order.", True)
     elif current and current[-1]["status"] == "declined":
         held = ()
-        intro("B declined the order", "Confirmed actions stay in place. Review only the remaining need.",
+        name = source(initial, current[-1]["source"])
+        intro(f"{name} declined the order", "Confirmed actions stay in place. Review only the remaining need.",
               "Decision needed", True)
     elif held:
         intro("Approval saved", "Only the remaining approved actions can be submitted.")
     else:
         title = "Replacement approved" if len(current) < len(rows) else "Plan approved"
         if checked_id:
-            title = "B’s order was found"
+            title = f"{source(initial, B)}’s order was found"
             detail = "The original order was confirmed without resubmitting it. " + detail
         intro(title, detail, "Awaiting delivery")
     sources(initial, rows)

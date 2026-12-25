@@ -235,7 +235,7 @@ def test_allowance_reads_shared_counter_without_reserving_or_calling_model(demo,
 def test_allowance_honors_lower_limit_and_remembers_exhaustion_until_utc_midnight(demo, monkeypatch):
     demo.settings["daily_limit"] = 3
     demo.http.post.side_effect = [reply({"result": "2"}), reply({"result": "4"}), reply({"result": None})]
-    assert policy.allowance() == policy.Allowance(5, 1, 1)
+    assert policy.allowance() == policy.Allowance(5, 1, 1, daily_limit=3)
     empty = policy.allowance()
     assert empty.shared == empty.available == 0 and "shared" in empty.notice
     assert policy.allowance() == empty
@@ -243,7 +243,7 @@ def test_allowance_honors_lower_limit_and_remembers_exhaustion_until_utc_midnigh
         demo.run()
     assert demo.http.post.call_count == 2
     monkeypatch.setattr(policy, "_today", lambda: "2026-12-26")
-    assert policy.allowance() == policy.Allowance(5, 3, 3)
+    assert policy.allowance() == policy.Allowance(5, 3, 3, daily_limit=3)
     assert demo.http.post.call_args.kwargs["json"] == ["GET", "supply-pilot:demo:2026-12-26"]
     demo.http.get.assert_not_called()
 
