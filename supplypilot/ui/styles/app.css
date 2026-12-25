@@ -239,8 +239,8 @@
   .public-stock :is(td, th):nth-child(2) {display: none}
   .public-stock table :is(td, th) {font-size: 12px; padding: 10px 5px}
   .public-stock td:last-child span {font-size: 11px; padding: 4px}
-  .st-key-steps .stButton button p {font-size: 11px}
-  .st-key-steps button [data-testid="stMarkdownContainer"] {max-width: 53px; white-space: normal}
+  /* Streamlit sets nowrap directly on the paragraph inside each step. */
+  .st-key-steps .stButton button p {display: block; font-size: 11px; max-width: 53px; white-space: normal; line-height: 1.25}
 }
 .stock-equation b, .live-allowance strong {
   display: block;
