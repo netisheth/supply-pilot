@@ -1,6 +1,8 @@
 # SupplyPilot
 
-**[Public Streamlit demo guide](PUBLIC-DEMO.md)** · Choose Live API when runs are available, or try four saved supplier scenarios. The public entry point is [streamlit_app.py](streamlit_app.py). The local walkthrough below uses [app.py](app.py).
+**[Try SupplyPilot on Streamlit](https://supply-pilot.streamlit.app/)** · [Public demo setup and limits](PUBLIC-DEMO.md)
+
+Live API opens when runs are available. Choose **Saved examples** to explore four supplier scenarios without spending a run. The public entry point is [streamlit_app.py](streamlit_app.py). The local walkthrough below uses [app.py](app.py).
 
 SupplyPilot helps a manager stock three cafés for one sales day. If a supplier offers only part of the order, should the manager pay for a rush delivery, risk losing sales, or release another café’s safety stock?
 
