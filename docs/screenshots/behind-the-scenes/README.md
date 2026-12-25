@@ -26,7 +26,7 @@ The [supplier simulator](../../../supplypilot/supplier.py) returns a quote. Betw
 
 ## Supplier alternatives
 
-Change **Simulated supplier availability** on **Stock check** to follow a different branch.
+Change **Supplier scenario** under **Supplier quotes** to follow a different branch.
 
 | 07 · B offers 15 | 08 · B offers all 25 |
 | --- | --- |
@@ -73,7 +73,7 @@ Follow the $199 approval from screen 34. [Execution](../../../supplypilot/execut
 
 ## Lost confirmation
 
-In **Review**, choose **B confirmation is lost** under **Simulate on approval**. Compare the transaction ID on screens 42 and 20. The same ID appears in both because the manager checks the original order.
+In **Review**, choose **Supplier B’s confirmation is lost** under **Simulate on approval**. Compare the transaction ID on screens 42 and 20. The same ID appears in both because the manager checks the original order.
 
 | 42 · B’s reply times out | 43 · Hold C’s order |
 | --- | --- |
@@ -87,7 +87,7 @@ In **Review**, choose **B confirmation is lost** under **Simulate on approval**.
 
 ## Supplier refusal
 
-Choose **B declines the order** for a separate run. A definite refusal lets the manager replan immediately. [`review_remainder`](../../../supplypilot/execution.py) counts earlier commitments as incoming and deducts their cost from the budget.
+Choose **Supplier B declines the order** for a separate run. A definite refusal lets the manager replan immediately. [`review_remainder`](../../../supplypilot/execution.py) counts earlier commitments as incoming and deducts their cost from the budget.
 
 | 45 · Record B’s refusal | 46 · Replan the remaining need |
 | --- | --- |

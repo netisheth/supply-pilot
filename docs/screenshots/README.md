@@ -2,7 +2,7 @@
 
 Dallas expects to sell 120 sandwiches, wants five in reserve and has 20 on hand. The manager needs **105 more by 8 AM** with a $240 budget. Follow the first six screens for a complete run, then explore how different supplier replies and manager decisions affect the outcome.
 
-Select any image to open the full-resolution PNG. These are captures of the Streamlit app using synthetic data and simulated transactions. The Live API screen stops before sending a request.
+Select any image to open the full-resolution PNG. Some captures show the earlier header. In the current app, open **Supplier quotes** to choose **Saved examples** or **Live API**. All data and transactions are simulated. The Live API screen stops before sending a request.
 
 [Manager workflow](#manager-workflow) · [Behind the scenes](behind-the-scenes/README.md) · [Supplier scenarios](#supplier-scenarios) · [Two plans at the same price](#two-plans-at-the-same-price) · [Rejection and recovery](#rejection-and-recovery) · [Replacement orders](#replacement-orders) · [API and mobile views](#api-and-mobile-views)
 
@@ -34,7 +34,7 @@ Select any image to open the full-resolution PNG. These are captures of the Stre
 
 ## Supplier scenarios
 
-Change **Simulated supplier availability** on **Stock check** to try a different case. Open **Behind the scenes** to inspect a decision and its inputs.
+Change **Supplier scenario** under **Supplier quotes** to try a different case. Open **Behind the scenes** to inspect a decision and its inputs.
 
 | 07 · B offers 15 | 08 · B offers all 25 |
 | --- | --- |
@@ -93,7 +93,7 @@ Both choices cost **$171.50**. The difference is who carries the risk.
 
 ### 25 · Live API setup
 
-Selecting **Live API** shows the model, simulated supplier case and limit of four paid requests. Only **Run with OpenRouter** starts a paid run.
+Selecting **Live API** under **Supplier quotes** shows the model, simulated supplier case and limit of four paid requests. Only **Run with OpenRouter** starts a paid run.
 
 [![OpenRouter opt-in screen before the manager starts a paid run](25-live-api-setup.png)](25-live-api-setup.png)
 

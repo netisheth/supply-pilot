@@ -69,7 +69,7 @@ flowchart TD
 
 **Limits.** [procurement.py](../supplypilot/procurement.py) allows two rounds of up to two independent quote requests each. Requests in the same round use the same snapshot. The simulator answers locally, then Python replans once. It excludes known answers, prohibited requests and duplicates. It stops when the target is covered, no useful inquiry remains, the agent skips or the limit is reached. Timeouts and remaining gaps appear in the result. Only confirmed offers can rank.
 
-**Model boundary.** Offline mode uses local rules. In [Live API mode](../README.md#choose-offline-or-live-api), **Run with OpenRouter** authorizes up to four paid model requests. LangChain packages synthetic facts, earlier replies and allowed requests. A model can preview a plan once per round, then ask for quotes or skip. Python validates requests and calculates the final options. Approval, recovery and replanning after refusal run locally in both modes.
+**Model boundary.** **Saved examples** uses local rules. In [Live API mode](../README.md#choose-saved-examples-or-live-api-locally), **Run with OpenRouter** authorizes up to four paid model requests. LangChain packages synthetic facts, earlier replies and allowed requests. A model can preview a plan once per round, then ask for quotes or skip. Python validates requests and calculates the final options. Approval, recovery and replanning after refusal run locally in both modes.
 
 ## Two agent tools
 
@@ -127,9 +127,9 @@ If B confirms all 25, stop at **$196.50** without asking C. If C declines, remov
 | Simulation | What the manager sees |
 | --- | --- |
 | All confirmations arrive | [Four confirmed actions](screenshots/behind-the-scenes/41-commitments.png) bring the projection to 125. Dallas still holds 20 until receipt. |
-| B confirmation is lost | [C stays on hold](screenshots/behind-the-scenes/README.md#lost-confirmation). **Check original order** looks up B’s transaction ID. A lookup remains valid after quote expiry. Execution waits while the status is unknown. |
-| B declines the order | [Review remaining need](screenshots/behind-the-scenes/README.md#supplier-refusal) preserves 80 incoming units and leaves \$114 available. Approving C’s ten adds \$27.50 and brings Dallas to 110 projected. |
-| B quote expires | [Version 1 sends no orders](screenshots/behind-the-scenes/37-expired-quote.png). The app advances to B’s deadline before approval and requests a new decision. Notebook 06 also demonstrates expiry after the first two actions. |
+| Supplier B’s confirmation is lost | [C stays on hold](screenshots/behind-the-scenes/README.md#lost-confirmation). **Check original order** looks up B’s transaction ID. A lookup remains valid after quote expiry. Execution waits while the status is unknown. |
+| Supplier B declines the order | [Review remaining need](screenshots/behind-the-scenes/README.md#supplier-refusal) preserves 80 incoming units and leaves \$114 available. Approving C’s ten adds \$27.50 and brings Dallas to 110 projected. |
+| Supplier B’s quote expires | [Version 1 sends no orders](screenshots/behind-the-scenes/37-expired-quote.png). The app advances to B’s deadline before approval and requests a new decision. Notebook 06 also demonstrates expiry after the first two actions. |
 
 ## Week 3 assumptions and future enhancements
 

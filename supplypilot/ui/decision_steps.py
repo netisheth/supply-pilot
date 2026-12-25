@@ -5,6 +5,25 @@ from dataclasses import dataclass
 from supplypilot.compare import money
 
 
+def source(facts, key):
+    """Expand single-letter supplier names for display only. Keep café names intact."""
+    suppliers = facts.supplier_names
+    if key not in suppliers:
+        return facts.cafe_names[key]
+    name = suppliers[key]
+    return f"Supplier {name}" if len(name) == 1 else name
+
+
+def simulation_label(facts, value):
+    """Use the same supplier label in the selector and in the decision map."""
+    supplier = source(facts, "S002")
+    return {
+        "B confirmation is lost": f"{supplier}’s confirmation is lost",
+        "B declines the order": f"{supplier} declines the order",
+        "B quote expires": f"{supplier}’s quote expires",
+    }.get(value, value)
+
+
 @dataclass
 class Step:
     # The same key connects a tile on the map to its inputs and output.
@@ -98,7 +117,8 @@ def review_steps(reviews, events, rows, checkpoint):
                      "approval_changed": "Terms changed", "execution_changed": "Execution paused"}[previous]
             reason = "A new version needs its own approval. Consent does not carry over."
             if previous == "quote_expired":
-                reason = "B’s quote reached its deadline. Python removed it from the eligible plans. " + reason
+                supplier = source(review.scenario, "S002")
+                reason = f"{supplier}’s quote reached its deadline. Python removed it from the eligible plans. " + reason
             next_review = reviews[index+1]
             if previous == "option_changed":
                 function = "workflow.change_option"
@@ -120,7 +140,7 @@ def replacement_steps(review, event):
     prefix = f"v{review.version}_"
     steps = []
     for index, reply in enumerate(event["history"]):
-        name = review.scenario.supplier_names[reply["request"]["supplier_id"]]
+        name = source(review.scenario, reply["request"]["supplier_id"])
         steps.append(Step(prefix+f"quote_{index}", f"Ask {name} for a replacement", "Agent",
                           reply["status"].title(), "request_supplier_quote", reply["request"], reply,
                           "The planner needs a new quote for the remaining gap.",
@@ -138,7 +158,6 @@ def action_steps(review, rows, events):
     """A lost reply stays visible even when the original order is later confirmed."""
     steps = []
     prefix = f"v{review.version}_"
-    names = review.scenario.cafe_names | review.scenario.supplier_names
     calls = [e for e in events if e["kind"] == "execute"]
     for index, row in enumerate(rows):
         tx_id = row["transaction_id"]
@@ -153,8 +172,8 @@ def action_steps(review, rows, events):
         if call:
             inputs["simulate"] = call["simulate"]
             inputs["as_of"] = call["as_of"]
-        source = names[row["source"]]
-        title = ("Transfer from " if row["kind"] == "transfer" else "Order from ") + source
+        name = source(review.scenario, row["source"])
+        title = ("Transfer from " if row["kind"] == "transfer" else "Order from ") + name
         explanation = {
             "confirmed": "The simulator confirmed this commitment. Stock changes only on receipt.",
             "unknown": "The reply was lost. Pause all later actions and check this exact ID before continuing.",
@@ -169,13 +188,13 @@ def action_steps(review, rows, events):
             if event["kind"] == "lookup":
                 found = event["status"]
                 steps.append(Step(prefix+f"lookup_{len(steps)}", "Check original order", "Recovery",
-                                  f"{source} · {found}", "execution.check_transaction_status",
+                                  f"{name} · {found}", "execution.check_transaction_status",
                                   {"transaction_id": tx_id}, {"status": found},
                                   "Python looked up the original ID without placing a second order.",
                                   "done" if found == "confirmed" else found))
     if rows and rows[-1]["status"] == "unknown":
         for action in review.plan.actions[len(rows):]:
-            name = names[action.source_id]
+            name = source(review.scenario, action.source_id)
             steps.append(Step(prefix+"hold_"+action.source_id, f"{name} on hold", "Execution",
                               f"{action.units} units · Not submitted", "", {}, {},
                               "The manager approved this line, but Python is waiting for confirmation "
@@ -201,7 +220,8 @@ def status_step(review, rows, initial_stock, *, recovered=False):
         why = (f"Check {current[-1]['transaction_id']} before continuing. "
                f"{money(current[-1]['cents'])} remains unresolved.")
     elif current and current[-1]["status"] == "declined":
-        title, state = "Supplier declined", "declined"
+        name = source(review.scenario, current[-1]["source"])
+        title, state = f"{name} declined", "declined"
         why = "Keep confirmed deliveries and review the remaining need. A new plan requires fresh approval."
     elif len(current) < len(review.plan.actions):
         title, state = "Execution paused", "waiting"

@@ -25,7 +25,7 @@ flowchart TB
     UI("Streamlit · app.py<br/>Manager selects a case")
     Live("OpenRouter model<br/>via LangChain · live.py")
     Data -->|Validated data| Agent
-    UI -->|Offline by default| Agent
+    UI -->|Saved examples by default| Agent
     Live <-.->|Opt-in only| Agent
 
     Agent("Procurement agent<br/>run_procurement<br/>Up to two rounds")
@@ -62,7 +62,7 @@ flowchart TB
 
 ## One agent, two tools
 
-[Streamlit](../app.py) loads a validated scenario from the [seven CSVs](../README.md#explore-the-seven-inputs). The [procurement agent](../supplypilot/procurement.py) starts with a baseline plan. In **Offline** mode, Python selects eligible inquiries. In **Live API** mode, [LangChain and OpenRouter](../supplypilot/live.py) let a model request a preview, ask for a quote or skip. Only **Run with OpenRouter** starts paid requests in the app.
+[Streamlit](../app.py) loads a validated scenario from the [seven CSVs](../README.md#explore-the-seven-inputs). **Stock check** calculates the initial shortage from inventory and catalog offers. In **Supplier quotes**, the [procurement agent](../supplypilot/procurement.py) can request missing information. With **Saved examples**, Python selects eligible inquiries. In **Live API** mode, [LangChain and OpenRouter](../supplypilot/live.py) let a model request a preview, ask for a quote or skip. Only **Run with OpenRouter** starts paid requests in the app.
 
 | Read-only tool | What Python checks | Result in the default Dallas run |
 | --- | --- | --- |
@@ -81,11 +81,11 @@ Opening **Review** saves the chosen plan and pauses [LangGraph](../supplypilot/w
 | `cafe_operations.db` | Planning snapshot, plan versions, consent, events and transaction status | Verify approval and reconstruct [Behind the scenes](../supplypilot/ui/map_view.py) without rerunning tools. |
 | `supplier_state.db` | The simulator’s response for each transaction ID | Resolve an order even if the café missed the reply. |
 
-The app keeps these files in the ignored `.supplypilot/` directory. The notebooks use temporary folders.
+The local app keeps these files in the ignored `.supplypilot/` directory. The public demo isolates each simulation in a temporary folder. The notebooks also use temporary folders.
 
 ## When a confirmation goes missing
 
-In **Review**, choose **B confirmation is lost** and approve the default $199 plan. The transfer from Plano and A’s order have already succeeded when B’s confirmation goes missing.
+In **Review**, choose **Supplier B’s confirmation is lost** and approve the default $199 plan. The transfer from Plano and A’s order have already succeeded when B’s confirmation goes missing.
 
 ```mermaid
 ---
