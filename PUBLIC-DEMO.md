@@ -15,9 +15,9 @@
 Only **Supplier quotes** offers a choice between **Saved examples** and **Live API**. Both use the same **Supplier scenario** selector and simulated suppliers.
 
 - **Saved examples** uses local rules to choose inquiries. Python recalculates the plans from synthetic café data and the [scenario settings](app.py).
-- **Live API** shows the remaining runs. Click **Run with OpenRouter** to let the model choose eligible inquiries, preview a plan or stop. Python validates the requests and ranks the plans.
+- **Live API** shows the session and shared daily balances when a new run is available. Click **Run with OpenRouter · 1 run** to let the model choose eligible inquiries, preview a plan or stop. Choose **Use saved quotes** to return to the same scenario without spending a run. Python validates the requests and ranks the plans.
 
-Before opening **Review**, switch between saved and live quotes to compare the results. Returning to a completed live scenario reuses its result, even after navigating away. A badge on **Compare plans**, **Review** and **Status** identifies the quote source. Opening **Review** locks the scenario and source. **New simulation** clears the live results and starts at **Stock check** with your remaining allowance intact.
+Before opening **Review**, switch between saved and live quotes to compare the results. Revisiting the same scenario during the simulation reuses its completed live result. A badge on **Compare plans**, **Review** and **Status** identifies the quote source. Opening **Review** locks the scenario and source. **New simulation** clears the live results and starts at **Stock check** with your remaining allowance intact.
 
 ### What to expect from saved examples
 
@@ -36,12 +36,14 @@ Use Python 3.12 with the [project requirements](requirements.txt) installed. Fro
 python -m streamlit run streamlit_app.py
 ```
 
-In [Streamlit Community Cloud](https://share.streamlit.io/), deploy `netisheth/supply-pilot` from branch `demo/streamlit-public` with **streamlit_app.py** and Python **3.12**. Leave Secrets empty for an examples-only preview. The local course entry point `app.py` uses different settings and keeps its review links.
+In [Streamlit Community Cloud](https://share.streamlit.io/), deploy `netisheth/supply-pilot` from branch `demo/streamlit-public` with **streamlit_app.py** and Python **3.12**. Leave Secrets empty for an examples-only preview.
+
+The [local app on main](https://github.com/netisheth/supply-pilot/blob/main/README.md#open-the-manager-screen) runs the same five steps from `app.py`. You can reopen a saved review on the same installation. Local runs use your own [OpenRouter key](https://github.com/netisheth/supply-pilot/blob/main/README.md#choose-saved-examples-or-live-api-locally) for live inquiries. Only the public entry point uses the shared run allowance below.
 
 ### Enable live runs
 
 1. In [OpenRouter Keys](https://openrouter.ai/settings/keys), create a dedicated standard key named `supplypilot-demo`. Set a $5 credit limit and pick **N/A** for a one-time budget. A smaller positive limit also works. Select monthly only if you intend the allowance to renew.
-2. In [Upstash Redis](https://console.upstash.com/), open a database with eviction disabled. Under REST API copy the HTTPS URL and standard read/write REST token. A dedicated database or restricted token limits access. If using the same database as Ask My Cards, the counters have separate names.
+2. In [Upstash Redis](https://console.upstash.com/), open a database with eviction disabled. Under REST API copy the HTTPS URL and standard read/write REST token. A dedicated database or restricted token limits access. SupplyPilot stores its daily count under `supply-pilot:demo:YYYY-MM-DD` using the UTC date. Sharing a database with Ask My Cards does not combine the two apps’ run counts.
 3. Go to **My apps → SupplyPilot → ⋮ → Settings → Secrets**. Fill in the values below and save. Keep real values out of Git, chat and screenshots. To pause spending, change `enable_live` to `false` and save.
 
 ```toml
@@ -55,11 +57,11 @@ upstash_token = ""
 
 ## What counts as a run?
 
-- The default **Saved examples** walkthrough needs no Redis or OpenRouter access. Selecting **Live API**, revisiting a result and switching between steps cost no runs. Only **Run with OpenRouter** starts a live attempt.
-- Each session gets up to five attempts, subject to a shared limit of ten per UTC day across all SupplyPilot visitors. The shared limit can be set to 1–10. A new browser session can reset the session count. The shared counter survives restarts and resets at midnight UTC.
+- The default **Saved examples** walkthrough needs no Redis or OpenRouter access. Selecting **Live API**, revisiting a result and switching between steps cost no runs. Only **Run with OpenRouter · 1 run** starts a live attempt.
+- Each session gets up to five attempts, subject to a shared limit of ten per UTC day across all SupplyPilot visitors. The shared limit can be set to 1–10. A new browser session can reset the session count. The shared counter survives app restarts and resets at midnight UTC. The smaller balance tells you how many live runs are available to this session.
 - Another visitor can claim a slot before you click. The server checks again with an atomic reservation. Failed attempts after reservation count. Redis receives only commands, a dated key and numbers.
 - One run allows up to four model requests, each with at most 300 output tokens. These use synthetic café facts and quote information. Suppliers, orders, approvals and recovery are simulated. The server checks for a funded monthly or one-time key capped at $5 or less before each request. Calls already in flight can still incur charges. Upstash has separate usage limits.
-- If access or limits cannot be verified, the demo offers saved examples. A live model that skips a question or fails during planning leaves a labeled comparison using the confirmed facts so far. You can finish reviewing the last live plan before the next simulation switches to saved examples.
+- If the session or daily allowance is exhausted or the server cannot verify access, the demo switches to saved quotes for the selected scenario. A live model that skips a question or fails during planning leaves a labeled comparison using the confirmed facts so far. You can finish reviewing the last live plan before the next simulation switches to saved examples.
 - Each public simulation uses its own temporary SQLite files. Opening another visitor’s URL cannot recover their choices or submit their orders. Refreshing starts over. Reviews and status checks never spend another run.
 
 [Server checks](supplypilot/public_policy.py) · [Quota tests](tests/test_public_policy.py) · [Visitor flow tests](tests/test_public_app.py)
