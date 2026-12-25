@@ -22,7 +22,7 @@ def source(facts, key):
     return (facts.cafe_names | facts.supplier_names)[key]
 
 
-def header(initial, now, *, locked, preparing, on_mode_change):
+def header(initial, now, *, locked, preparing, on_mode_change, saved_label="Offline"):
     st.html(f"""
     <div class="brand">
       <strong>SupplyPilot</strong><span>Manager workspace</span>
@@ -35,7 +35,7 @@ def header(initial, now, *, locked, preparing, on_mode_change):
           {initial.day:%a, %b %d} &nbsp; · &nbsp; By {clock(initial.cutoff)} CT
           &nbsp; · &nbsp; ${initial.budget_cents / 100:g} budget</div>
         </div>""")
-        st.radio("Planning mode", ["Offline", "Live API"], key="mode", horizontal=True,
+        st.radio("Planning mode", [saved_label, "Live API"], key="mode", horizontal=True,
                  label_visibility="collapsed", disabled=locked, on_change=on_mode_change)
         st.button("Behind the scenes", icon=":material/account_tree:", key="trace",
                   disabled=preparing, on_click=open_map)
