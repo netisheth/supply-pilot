@@ -1,0 +1,47 @@
+# Local Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.ipynb_checkpoints/
+
+# Test, type-checking and coverage reports
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Keep the shared Streamlit theme. Credentials and local overrides stay private.
+.streamlit/*
+!.streamlit/config.toml
+secrets.toml
+secrets.toml.*
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Saved simulations, SQLite databases, journals and logs
+.supplypilot/
+*.db
+*.db-*
+*.sqlite*
+*.log
+
+# Editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*~
+
+# Personal instructions, original setup notes and private submission planning
+/AGENTS.md
+/START-HERE.md
+/planning/

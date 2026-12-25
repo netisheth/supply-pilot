@@ -1,0 +1,175 @@
+/* Keep the map scoped to the Behind the scenes dialog. */
+.st-key-decision_map {
+  --map-bg: #f6faf8;
+  --map-wire: #459b88;
+  --map-dim: #aabfbc;
+  --map-mint: #e4f6ef;
+  --map-gutter: 24px;
+  container-type: inline-size;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.map-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #0e3539;
+  color: #cce6e1;
+  font-size: 13px;
+}
+.map-banner b {color: white; font-size: 17px}
+.map-banner strong {padding: 6px 10px; color: var(--teal); background: var(--map-mint); border-radius: 8px}
+.map-banner strong:not(.done) {color: var(--amber); background: #fff0d4}
+.st-key-map_body {background: white; border-radius: 14px; border: 1px solid var(--line)}
+.st-key-flow {
+  background: radial-gradient(#dce9e5 .8px, transparent .9px) 0 0 / 15px 15px var(--map-bg);
+  border-radius: 14px 0 0 14px;
+  border-right: 1px solid var(--line);
+  padding: 18px;
+}
+
+/* Native buttons keep their focus rings. The entire tile is clickable. */
+.st-key-flow [class*="st-key-tile_"] {
+  background: white;
+  border: 1px solid #ccddda;
+  border-radius: 12px;
+  box-shadow: 0 2px 3px #173d380a;
+  position: relative;
+  padding: 9px 12px;
+}
+.st-key-flow [class*="st-key-tile_"]:hover {border-color: var(--map-wire)}
+.st-key-flow [class*="st-key-tile_"] :is(.stElementContainer, .stButton, button) {position: static}
+.st-key-flow .stButton button::after {content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 12px}
+.st-key-flow .stButton button {
+  color: var(--ink);
+  background: transparent;
+  justify-content: flex-start;
+  padding: 0;
+  text-align: left;
+  min-height: 26px;
+  border: 0;
+}
+.st-key-flow .stButton button p {font-size: 15px; font-weight: 650; letter-spacing: -.02em}
+.st-key-flow .stButton [data-testid="stIconMaterial"] {color: var(--teal); font-size: 18px}
+.map-owner {font-size: 12px; color: var(--teal); font-weight: 600}
+.map-value {font-size: 13px; color: var(--muted); overflow-wrap: anywhere}
+.st-key-flow .stHorizontalBlock[class*="st-key-tile_"] {
+  align-self: center;
+  max-width: 540px;
+  justify-content: space-between;
+  column-gap: 12px;
+}
+.st-key-flow .stHorizontalBlock .map-value {text-align: right}
+.st-key-flow .stVerticalBlock[class*="st-key-tile_"] .map-value {text-align: left}
+.st-key-flow [class*="st-key-tile_skipped"] {background: #f2f5f4; border: 1px dashed var(--map-dim); box-shadow: none}
+.st-key-flow [class*="st-key-tile_skipped"] :is(.map-owner, button, [data-testid="stIconMaterial"]) {color: var(--muted)}
+.st-key-flow [class*="st-key-tile_"]:is([class*="_waiting_"],[class*="_unknown_"],[class*="_changed_"],[class*="_unconfirmed_"]) {background: #fff9ed; border-color: #e7c99a}
+.st-key-flow [class*="st-key-tile_"]:is([class*="_stopped_"],[class*="_declined_"]) {background: #fff5f1; border-color: #e9bbaa}
+.st-key-flow [class*="st-key-tile_"][class*="_selected_"] {border: 1px solid var(--teal); box-shadow: inset 0 0 0 1px var(--teal); background: var(--map-mint)}
+
+/* Stock → initial plan → B. Return to the center for the decision. */
+.st-key-first_row .stHorizontalBlock {gap: var(--map-gutter)}
+.st-key-first_row .stColumn, .st-key-branches .stColumn {flex: 1 1 0; position: relative; min-width: 0}
+.st-key-first_row .stColumn + .stColumn::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: var(--map-gutter);
+  height: 9px;
+  transform: translateY(-50%);
+  background: var(--map-wire);
+  clip-path: polygon(0 40%, 72% 40%, 72% 0, 100% 50%, 72% 100%, 72% 60%, 0 60%);
+}
+.map-link {position: relative; height: 17px; margin: auto; width: 2px; background: var(--map-wire)}
+.map-link::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  border: solid transparent;
+  border-width: 6px 4px 0;
+  border-top-color: var(--map-wire);
+}
+.map-link.bend {height: 14px; margin-top: 12px}
+.map-link.bend::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: calc(33.333cqi + 8px);
+  height: 12px;
+  border: solid var(--map-wire);
+  border-width: 0 2px 2px 0;
+  border-radius: 0 0 9px;
+}
+.st-key-first_row, .st-key-branches, .st-key-flow {container-type: inline-size}
+.st-key-question {align-self: center; max-width: 315px}
+.st-key-branches .stColumn:first-child {padding-right: 7px}
+.st-key-branches .stColumn:last-child {padding-left: 7px}
+.fork, .map-link.join {
+  position: relative;
+  display: flex;
+  width: 100%;
+  justify-content: space-around;
+  height: 41px;
+  font-size: 12px;
+  color: var(--teal);
+  font-weight: 650;
+}
+.fork {background: linear-gradient(var(--map-wire),var(--map-wire)) center top / 2px 11px no-repeat}
+.fork span {z-index: 1; background: var(--map-bg); padding: 1px 6px; margin-top: 12px; align-self: flex-start}
+.fork::before, .fork::after, .map-link.join::before, .map-link.join::after {
+  content: "";
+  position: absolute;
+  width: 25%;
+  left: 25%;
+  top: 9px;
+  height: calc(100% - 9px);
+  border: 2px solid var(--map-wire);
+  border-width: 2px 0 0 2px;
+  border-radius: 9px 0 0;
+  transform: none;
+  box-sizing: border-box;
+}
+.fork::after, .map-link.join::after {left: 50%; transform: scaleX(-1)}
+.fork.left::after, .fork.right::before, .map-link.join.left::after, .map-link.join.right::before {border-style: dashed; border-color: var(--map-dim)}
+.map-link.join {height: 24px; transform: scaleY(-1); background: linear-gradient(var(--map-wire),var(--map-wire)) center top / 2px 10px no-repeat}
+
+/* Keep details in reach as long runs pass through several reviews. */
+.st-key-map_body > .stHorizontalBlock > .stColumn:last-child {position: sticky; top: 0; align-self: flex-start}
+.st-key-step_detail {padding: 16px 18px; max-height: 68vh; overflow-y: auto}
+.st-key-step_detail .stButton button {padding: 4px 8px; min-height: 32px; background: white}
+.st-key-step_detail .stButton button p {font-size: 12px}
+.map-info h3 {font-size: 20px; font-weight: 700; letter-spacing: -.03em; margin: 0; padding: 0 0 5px}
+.map-info b {font-size: 15px; color: var(--teal)}
+.map-info p {font-size: 14px; color: var(--muted); margin: 8px 0 0; overflow-wrap: anywhere}
+.map-call {font-size: 12px; background: var(--map-bg); color: var(--muted); border-radius: 8px; padding: 9px 12px}
+.map-call code {font-size: 13px; color: var(--teal); overflow-wrap: anywhere; white-space: normal; background: transparent; padding: 0}
+.st-key-step_detail [data-testid="stJson"] {font-size: 13px}
+
+@container (max-width: 980px) {
+  .st-key-flow {padding: 12px; --map-gutter: 16px}
+  .st-key-flow [class*="st-key-tile_"] {padding: 8px}
+  .st-key-flow .stButton button p {font-size: 14px}
+  .map-value {font-size: 12px}
+  .st-key-step_detail {padding: 12px}
+}
+@container (max-width: 790px) {
+  .st-key-map_body > .stHorizontalBlock > .stColumn {flex: 1 1 100%; width: 100%; min-width: 0}
+  .st-key-flow {border-radius: 14px 14px 0 0; border: none; border-bottom: 1px solid var(--line); max-height: 45vh; overflow-y: auto}
+  .st-key-step_detail {max-height: none}
+}
+@container (max-width: 470px) {
+  .st-key-first_row .stHorizontalBlock {flex-direction: column}
+  .st-key-first_row .stColumn {width: 100%; flex: 1 1 auto}
+  .st-key-first_row .stColumn + .stColumn::before {width: 2px; height: 16px; bottom: 100%; top: auto; right: 50%; transform: none; clip-path: none}
+  .map-link.bend {margin-top: 0; height: 16px}
+  .map-link.bend::before {display: none}
+  .st-key-flow .stHorizontalBlock .map-value {text-align: left}
+}

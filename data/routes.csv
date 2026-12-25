@@ -1,0 +1,7 @@
+source_cafe_id,destination_cafe_id,capacity,fee_cents,arrival
+C002,C001,30,600,07:20
+C003,C001,40,750,07:35
+C001,C002,30,600,07:25
+C003,C002,25,400,07:15
+C001,C003,40,750,07:40
+C002,C003,25,400,07:30
